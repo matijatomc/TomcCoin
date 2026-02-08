@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TomcCoin – Web3 UI (Ganache)</title>
+
+  <style>
+    body{
+      font-family: system-ui, Arial, sans-serif;
+      margin: 0;
+      background: #f6f7fb;
+      color: #1d2330;
+    }
+    .container{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 22px 16px 40px;
+    }
+    h1{ margin: 0 0 6px; font-size: 20px; }
+    .muted{ color:#5c667a; font-size: 13px; margin:0 0 14px; }
+
+    .card{
+      background: #ffffff;
+      border: 1px solid #e6e9f2;
+      border-radius: 12px;
+      padding: 14px 14px 12px;
+      margin-bottom: 12px;
+    }
+    .card h2{
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+    .row{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 720px){
+      .row{ grid-template-columns: 1fr; }
+    }
+
+    label{ display:block; margin: 8px 0 6px; font-size: 12px; color:#5c667a; }
+    input, select, button{
+      width: 100%;
+      padding: 10px 10px;
+      border-radius: 10px;
+      border: 1px solid #dfe3ef;
+      box-sizing: border-box;
+      font-size: 14px;
+      background: #fff;
+    }
+    button{
+      cursor: pointer;
+      background: #2d6cdf;
+      color: white;
+      border: 0;
+      font-weight: 600;
+    }
+    button.secondary{
+      background: #eef2ff;
+      color: #22324d;
+      border: 1px solid #dfe3ef;
+    }
+    button:disabled{ opacity: .6; cursor:not-allowed; }
+
+    .kv{
+      display:grid;
+      grid-template-columns: 160px 1fr;
+      gap: 6px 10px;
+      padding: 10px;
+      background: #fafbff;
+      border: 1px solid #e6e9f2;
+      border-radius: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .k{ color:#5c667a; }
+    .v{ word-break: break-all; }
+
+    .status{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+      color:#5c667a;
+    }
+    .dot{ width:10px; height:10px; border-radius: 50%; background:#d0d6e6; }
+    .dot.ok{ background:#22c55e; }
+    .dot.err{ background:#ef4444; }
+
+    .msg{ margin-top: 8px; font-size: 12px; color:#5c667a; white-space: pre-wrap; }
+    .msg.ok{ color:#0f7a3a; }
+    .msg.err{ color:#b42318; }
+
+    .log{
+      border: 1px solid #e6e9f2;
+      border-radius: 10px;
+      background: #fafbff;
+      padding: 10px;
+      max-height: 260px;
+      overflow:auto;
+      font-size: 12px;
+    }
+    .logItem{
+      padding: 8px 10px;
+      background: #fff;
+      border: 1px solid #edf0f7;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    code{ background:#eef2ff; padding:2px 6px; border-radius: 8px; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>TomcCoin – Web3 UI (Ganache)</h1>
+    <p class="muted">
+      Spaja se na <code>http://127.0.0.1:7545</code>.  
+      Ovaj UI je samo demonstracija za bonus zadatak.
+    </p>
+
+    <!-- SPOJ / INFO -->
+    <div class="card">
+      <h2>1) Spoj i informacije</h2>
+
+      <div class="row">
+        <div>
+          <button id="btnConnect">Spoji se na Ganache</button>
+          <div class="status">
+            <span id="dot" class="dot"></span>
+            <span id="connStatus">Nije spojeno.</span>
+          </div>
+
+          <label>Odaberi "from" račun (Ganache):</label>
+          <select id="fromAccount" disabled></select>
+
+          <div style="display:flex; gap:10px; margin-top:10px;">
+            <button id="btnRefresh" class="secondary" disabled>Osvježi podatke</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="kv">
+            <div class="k">Naziv</div><div class="v" id="tokenName">-</div>
+            <div class="k">Kratica</div><div class="v" id="tokenSymbol">-</div>
+            <div class="k">Decimals</div><div class="v" id="tokenDecimals">-</div>
+            <div class="k">Total supply</div><div class="v" id="tokenSupply">-</div>
+            <div class="k">Owner</div><div class="v" id="tokenOwner">-</div>
+            <div class="k">Balance (from)</div><div class="v" id="fromBalance">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FUNKCIJE -->
+    <div class="row">
+      <div class="card">
+        <h2>2) balanceOf</h2>
+        <label>Adresa:</label>
+        <input id="balanceAddr" placeholder="0x..." />
+        <button id="btnBalanceOf" class="secondary" disabled>Provjeri stanje</button>
+        <div class="msg" id="balanceMsg">Rezultat: -</div>
+      </div>
+
+      <div class="card">
+        <h2>3) transfer</h2>
+        <label>Primatelj (to):</label>
+        <input id="transferTo" placeholder="0x..." />
+        <label>Količina (amount):</label>
+        <input id="transferAmount" type="number" min="0" step="1" placeholder="npr. 15" />
+        <button id="btnTransfer" disabled>Pošalji</button>
+        <div class="msg" id="transferMsg"></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <h2>4) mint (samo vlasnik)</h2>
+        <label>Na adresu (to):</label>
+        <input id="mintTo" placeholder="0x..." />
+        <label>Količina (amount):</label>
+        <input id="mintAmount" type="number" min="0" step="1" placeholder="npr. 20" />
+        <button id="btnMint" disabled>Mint</button>
+        <div class="msg" id="mintMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>5) burn (samo vlasnik)</h2>
+        <label>Količina (amount):</label>
+        <input id="burnAmount" type="number" min="0" step="1" placeholder="npr. 10" />
+        <button id="btnBurn" disabled>Burn</button>
+        <div class="msg" id="burnMsg"></div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="card">
+      <h2>Log</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/web3@1.10.4/dist/web3.min.js"></script>
+  <script>
+    const RPC_URL = "http://127.0.0.1:7545";
+    const CONTRACT_ADDRESS = "0xbAeD2Ff96621EE4b73618b29f10d96C0f4B3BFE9";
+
+    const ABI = [
+      {
+        "inputs": [{"internalType":"uint256","name":"amount","type":"uint256"}],
+        "name":"burn","outputs":[],"stateMutability":"nonpayable","type":"function"
+      },
+      {
+        "inputs": [{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"amount","type":"uint256"}],
+        "name":"mint","outputs":[],"stateMutability":"nonpayable","type":"function"
+      },
+      {
+        "inputs":[{"internalType":"uint256","name":"initialSupply","type":"uint256"}],
+        "stateMutability":"nonpayable","type":"constructor"
+      },
+      {
+        "anonymous":false,
+        "inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],
+        "name":"Burn","type":"event"
+      },
+      {
+        "anonymous":false,
+        "inputs":[{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],
+        "name":"Mint","type":"event"
+      },
+      {
+        "inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"amount","type":"uint256"}],
+        "name":"transfer",
+        "outputs":[{"internalType":"bool","name":"","type":"bool"}],
+        "stateMutability":"nonpayable","type":"function"
+      },
+      {
+        "anonymous":false,
+        "inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],
+        "name":"Transfer","type":"event"
+      },
+      {
+        "inputs":[{"internalType":"address","name":"account","type":"address"}],
+        "name":"balanceOf",
+        "outputs":[{"internalType":"uint256","name":"","type":"uint256"}],
+        "stateMutability":"view","type":"function"
+      },
+      {"inputs":[],"name":"decimals","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+    ];
+
+    let web3;
+    let token;
+
+    const $ = (id) => document.getElementById(id);
+
+    function setConnected(connected, text){
+      $("dot").className = "dot " + (connected ? "ok" : "");
+      $("connStatus").textContent = text || (connected ? "Spojeno." : "Nije spojeno.");
+      $("fromAccount").disabled = !connected;
+      $("btnRefresh").disabled = !connected;
+      $("btnBalanceOf").disabled = !connected;
+      $("btnTransfer").disabled = !connected;
+      $("btnMint").disabled = !connected;
+      $("btnBurn").disabled = !connected;
+    }
+
+    function logLine(title, details){
+      const item = document.createElement("div");
+      item.className = "logItem";
+      item.innerHTML = `<b>${title}</b><br><span style="color:#5c667a">${details || ""}</span>`;
+      $("log").prepend(item);
+    }
+
+    function msg(id, text, type){
+      const el = $(id);
+      el.className = "msg " + (type || "");
+      el.textContent = text || "";
+    }
+
+    function isAddr(a){ return web3 && web3.utils && web3.utils.isAddress(a); }
+
+    async function connect(){
+      try{
+        setConnected(false, "Spajanje…");
+        web3 = new Web3(new Web3.providers.HttpProvider(RPC_URL));
+        token = new web3.eth.Contract(ABI, CONTRACT_ADDRESS);
+
+        const accounts = await web3.eth.getAccounts();
+        if (!accounts || accounts.length === 0) throw new Error("Ganache nije vratio račune. Provjeri da je Ganache pokrenut.");
+
+        $("fromAccount").innerHTML = "";
+        accounts.forEach(a => {
+          const opt = document.createElement("option");
+          opt.value = a;
+          opt.textContent = a;
+          $("fromAccount").appendChild(opt);
+        });
+
+        setConnected(true, `Spojeno na Ganache (${accounts.length} računa).`);
+        logLine("✅ Spojeno", `RPC: ${RPC_URL}\nUgovor: ${CONTRACT_ADDRESS}`);
+        await refresh();
+      } catch(e){
+        setConnected(false, "Greška pri spajanju.");
+        $("dot").className = "dot err";
+        logLine("❌ Greška", e?.message || String(e));
+      }
+    }
+
+    async function refresh(){
+      try{
+        if (!token) throw new Error("Nije spojeno. Klikni 'Spoji se na Ganache'.");
+
+        const from = $("fromAccount").value;
+
+        const [name, symbol, decimals, supply, owner] = await Promise.all([
+          token.methods.name().call(),
+          token.methods.symbol().call(),
+          token.methods.decimals().call(),
+          token.methods.totalSupply().call(),
+          token.methods.owner().call(),
+        ]);
+
+        $("tokenName").textContent = name;
+        $("tokenSymbol").textContent = symbol;
+        $("tokenDecimals").textContent = decimals;
+        $("tokenSupply").textContent = supply;
+        $("tokenOwner").textContent = owner;
+
+        const bal = await token.methods.balanceOf(from).call();
+        $("fromBalance").textContent = bal;
+
+        logLine("ℹ️ Osvježeno", `TotalSupply: ${supply} | Balance(from): ${bal}`);
+      } catch(e){
+        logLine("❌ Refresh greška", e?.message || String(e));
+      }
+    }
+
+    async function doBalanceOf(){
+      try{
+        const addr = $("balanceAddr").value.trim();
+        if (!addr) throw new Error("Unesi adresu za provjeru stanja.");
+        if (!isAddr(addr)) throw new Error("Neispravna adresa.");
+        const bal = await token.methods.balanceOf(addr).call();
+        msg("balanceMsg", `Rezultat: ${bal}`, "ok");
+        logLine("✅ balanceOf", `${addr} = ${bal}`);
+      } catch(e){
+        msg("balanceMsg", "Greška: " + (e?.message || String(e)), "err");
+        logLine("❌ balanceOf greška", e?.message || String(e));
+      }
+    }
+
+    async function doTransfer(){
+      msg("transferMsg", "");
+      try{
+        const from = $("fromAccount").value;
+        const to = $("transferTo").value.trim();
+        const amount = $("transferAmount").value;
+
+        if (!to) throw new Error("Unesi primatelja (to).");
+        if (!isAddr(to)) throw new Error("Neispravna adresa primatelja.");
+        if (!amount || Number(amount) <= 0) throw new Error("Količina mora biti veća od nule.");
+
+        msg("transferMsg", "Šaljem transakciju…");
+        const tx = await token.methods.transfer(to, amount).send({ from });
+
+        msg("transferMsg", `Transfer uspješan. Tx: ${tx.transactionHash}`, "ok");
+        logLine("✅ Transfer", `${amount} -> ${to}\nTx: ${tx.transactionHash}`);
+        await refresh();
+      } catch(e){
+        msg("transferMsg", "Greška: " + (e?.message || String(e)), "err");
+        logLine("❌ Transfer greška", e?.message || String(e));
+      }
+    }
+
+    async function doMint(){
+      msg("mintMsg", "");
+      try{
+        const from = $("fromAccount").value;
+        const to = $("mintTo").value.trim();
+        const amount = $("mintAmount").value;
+
+        if (!to) throw new Error("Unesi adresu (to) za mint.");
+        if (!isAddr(to)) throw new Error("Neispravna adresa.");
+        if (!amount || Number(amount) <= 0) throw new Error("Količina mora biti veća od nule.");
+
+        msg("mintMsg", "Šaljem transakciju…");
+        const tx = await token.methods.mint(to, amount).send({ from });
+
+        msg("mintMsg", `Mint uspješan. Tx: ${tx.transactionHash}`, "ok");
+        logLine("✅ Mint", `${amount} -> ${to}\nTx: ${tx.transactionHash}`);
+        await refresh();
+      } catch(e){
+        msg("mintMsg", "Greška: " + (e?.message || String(e)), "err");
+        logLine("❌ Mint greška", e?.message || String(e));
+      }
+    }
+
+    async function doBurn(){
+      msg("burnMsg", "");
+      try{
+        const from = $("fromAccount").value;
+        const amount = $("burnAmount").value;
+
+        if (!amount || Number(amount) <= 0) throw new Error("Količina mora biti veća od nule.");
+
+        msg("burnMsg", "Šaljem transakciju…");
+        const tx = await token.methods.burn(amount).send({ from });
+
+        msg("burnMsg", `Burn uspješan. Tx: ${tx.transactionHash}`, "ok");
+        logLine("✅ Burn", `${amount}\nTx: ${tx.transactionHash}`);
+        await refresh();
+      } catch(e){
+        msg("burnMsg", "Greška: " + (e?.message || String(e)), "err");
+        logLine("❌ Burn greška", e?.message || String(e));
+      }
+    }
+
+    $("btnConnect").addEventListener("click", connect);
+    $("btnRefresh").addEventListener("click", refresh);
+    $("btnBalanceOf").addEventListener("click", doBalanceOf);
+    $("btnTransfer").addEventListener("click", doTransfer);
+    $("btnMint").addEventListener("click", doMint);
+    $("btnBurn").addEventListener("click", doBurn);
+
+    $("fromAccount").addEventListener("change", () => {
+      if (token) refresh();
+    });
+
+    setConnected(false, "Nije spojeno.");
+  </script>
+</body>
+</html>
